@@ -4,7 +4,7 @@
 - Set up an Active Directory forest and domain (`company.local`) on a Windows Server 2025 Domain Controller (`AD-1`) with **AD DS**, **DNS**, and **DHCP** roles installed and configured.
 
 ## What I built
-- **Domain Controller (`AD-1.company.local`)**: Configured with a static IP of `192.168.100.5/24` (gateway `192.168.100.1`), running AD DS, DNS, and DHCP.
+- **Domain Controller (`DC-01.company.local`)**: Configured with a static IP of `192.168.100.5/24` (gateway `192.168.100.1`), running AD DS, DNS, and DHCP.
 - **OU Structure**: Created a top-level `CompanySites` OU containing `Branch 1` and `Branch 2` OUs, each structured with `Computers`, `Groups`, and `Users` sub-OUs.
 - **Branch 1 (`IT`)**:
   - Security Group: `SG_B1_IT` in `CompanySites/Branch 1/Groups`
