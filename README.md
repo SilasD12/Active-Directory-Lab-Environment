@@ -1,47 +1,70 @@
 # Replica Company AD (`COMP`)
 
-This repo documents the Active Directory IT lab I built for a multi-branch company (`company.local` / NetBIOS `COMP`): a Windows Server 2025 domain controller (`AD-1`) with AD DS, DNS, DHCP, file shares, and Group Policy; PowerShell onboarding and offboarding; FOG PXE imaging; a documented break/fix ticket queue in osTicket; and a later Entra ID/Intune hybrid phase. Everything here is a lab — not production, not a real company.
+This repo documents the Active Directory and hybrid Windows infrastructure lab I built for a fictional multi-branch company (`company.local` / NetBIOS `COMP`): a Windows Server 2025 Domain Controller (`AD-1`) with AD DS, DNS, and DHCP; a dedicated member file server (`FS-01`) with AGDLP permissions; idempotent PowerShell onboarding and offboarding; 2026 security hardening (Windows LAPS, tiered admin accounts, GPO baselines); hybrid identity and modern provisioning with Microsoft Entra Cloud Sync, Intune, and Windows Autopilot; and a documented break/fix ticket queue in osTicket. Everything here is a lab — not production, not a real company.
 
-**Status:** Phase 1 complete (`AD-1.company.local` running AD DS, DNS, and DHCP with the `CompanySites` branch OU structure, security groups, and client lease verified).
+**Status:** Phase 1 core complete (`AD-1.company.local` running AD DS, DNS, and DHCP with the `CompanySites` branch OU structure, security groups, and client lease verified). Next up: Member File Server (`FS-01`) and Phase 2 PowerShell lifecycle scripts.
 
-## Network diagram
+## Architecture overview
 
-<!-- Export from docs/diagrams/ and embed here. -->
+```mermaid
+flowchart LR
+    subgraph LAN["Isolated Lab Network (192.168.100.0/24 — libvirt)"]
+        GW["Lab Gateway<br/>192.168.100.1"]
+        DC["AD-1 (Win Server 2025)<br/>AD DS · DNS · DHCP<br/>192.168.100.5"]
+        FS["FS-01 (Win Server 2025)<br/>File Shares · AGDLP<br/>192.168.100.101 (planned)"]
+        WS["LAB-PC (Windows 11)<br/>Domain Client<br/>192.168.100.6 (DHCP)"]
+        DC --- GW
+        FS --- GW
+        WS --- GW
+    end
+
+    subgraph OPS["Ops Network (10.126.148.0/24 — Incus)"]
+        TICKET["osTicket<br/>10.126.148.11"]
+    end
+
+    subgraph CLOUD["Microsoft Cloud (Phase 4)"]
+        ENTRA["Microsoft Entra ID<br/>Cloud Sync + Alt UPN"]
+        INTUNE["Microsoft Intune<br/>Autopilot · Baselines"]
+        ENTRA --- INTUNE
+    end
+
+    GW <--> TICKET
+    DC -. "Entra Cloud Sync" .-> ENTRA
+    WS -. "Hybrid Join / Intune" .-> INTUNE
+```
 
 ## Skills and where to find the evidence
 
 | Skill | Evidence |
 | --- | --- |
-| AD design: OUs, security groups, naming | [`docs/company-design.md`](docs/company-design.md), [`phases/phase-1-foundation.md`](phases/phase-1-foundation.md) |
-| Network plan: subnet, DHCP, DNS, routing | [`docs/network-plan.md`](docs/network-plan.md) |
-| PowerShell onboarding/offboarding | `scripts/` — Phase 2 |
-| Windows imaging: FOG + answer file | `deployment/` — Phase 3 |
-| Group Policy | `gpo/` — Phase 4 |
-| Ticket documentation and KB | `tickets/`, `kb/` — Phase 5 |
-| Hybrid identity: Entra ID + Intune | [`phases/phase-6-hybrid-identity.md`](phases/phase-6-hybrid-identity.md) — Phase 6 |
+| AD design: OUs, AGDLP groups, naming, member file server | [`docs/company-design.md`](docs/company-design.md), [`phases/phase-1-foundation.md`](phases/phase-1-foundation.md) |
+| Network plan: subnet, DHCP, DNS, inter-bridge routing | [`docs/network-plan.md`](docs/network-plan.md) |
+| PowerShell identity lifecycle (onboarding/offboarding) | `scripts/` — [Phase 2](phases/phase-2-onboarding.md) |
+| AD security hardening & Group Policy (LAPS, tiering, baselines) | `gpo/` — [Phase 3](phases/phase-3-security-and-gpo.md) |
+| Hybrid identity & modern provisioning (Entra Cloud Sync, Intune, Autopilot) | `deployment/` — [Phase 4](phases/phase-4-hybrid-and-provisioning.md) |
+| Break/fix troubleshooting, STAR tickets, and KB | `tickets/`, `kb/` — [Phase 5](phases/phase-5-break-fix.md) |
 
 ## Phases
 
-1. [Foundation: domain, DNS, DHCP, shares](phases/phase-1-foundation.md)
-2. [Onboarding and offboarding scripts](phases/phase-2-onboarding.md)
-3. [PXE imaging with FOG + answer file](phases/phase-3-imaging.md)
-4. [Group Policy standardization](phases/phase-4-group-policy.md)
-5. [Break/fix ticket sprint](phases/phase-5-break-fix.md)
-6. [Entra ID + Intune (hybrid)](phases/phase-6-hybrid-identity.md)
-7. [Package](phases/phase-7-package.md)
+1. [Foundation: AD DS, DNS, DHCP, and member file server](phases/phase-1-foundation.md)
+2. [Identity lifecycle: PowerShell onboarding and offboarding](phases/phase-2-onboarding.md)
+3. [Security hardening and Group Policy (LAPS, tiering, baselines)](phases/phase-3-security-and-gpo.md)
+4. [Hybrid identity and modern provisioning (Entra Cloud Sync + Intune/Autopilot)](phases/phase-4-hybrid-and-provisioning.md)
+5. [Break/fix ticket sprint and KB](phases/phase-5-break-fix.md)
+6. [Portfolio package and demo](phases/phase-6-package.md)
 
 ## Demo video
 
-<!-- Link -->
+<!-- Add 3–5 minute walkthrough link in Phase 6 -->
 
 ## Repo layout
 
 | Folder | Contents |
 | --- | --- |
 | `docs/` | Company design, network plan, diagrams, and phase screenshots |
-| `scripts/` | Onboarding and offboarding PowerShell, sample CSVs |
-| `gpo/` | GPO list and exported reports |
-| `deployment/` | FOG notes and answer files (secrets removed) |
-| `tickets/` | Break/fix write-ups |
+| `scripts/` | Idempotent onboarding/offboarding PowerShell and sample CSVs |
+| `gpo/` | GPO inventory, security baselines, and exported HTML reports |
+| `deployment/` | Unattended answer files and Autopilot/Intune provisioning configs (secrets removed) |
+| `tickets/` | Break/fix STAR write-ups |
 | `kb/` | Knowledge base articles |
-| `phases/` | Write-up for each phase |
+| `phases/` | Detailed write-up and verification evidence for each phase |

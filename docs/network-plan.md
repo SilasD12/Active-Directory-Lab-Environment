@@ -5,9 +5,9 @@ Network and IP configuration for the isolated `company.local` (`COMP`) lab envir
 ## Design rules
 
 1. The lab network is isolated from the home LAN. `AD-1` is the only DHCP server; the hypervisor's DHCP is off.
-2. `AD-1` (`192.168.100.5`) is static; client workstations receive their IP configuration from `AD-1` via DHCP.
+2. Core infrastructure (`AD-1`, `FS-01`, optional `AD-2`) uses static IPs outside the DHCP pool; client workstations receive their IP configuration from `AD-1` via DHCP.
 3. Domain clients use `192.168.100.5` for DNS only. No router or public DNS on a domain client.
-4. `COMP-FOG01` is the PXE boot target for Phase 3 imaging.
+4. Outbound HTTPS (`443/TCP`) is permitted through the lab gateway for Windows Updates, Microsoft Entra Cloud Sync, and Intune/Autopilot enrollment in Phase 4.
 5. osTicket stays on its existing Incus network and is reached through the lab host, not exposed to the home LAN.
 
 ## Subnet
@@ -27,10 +27,12 @@ Network and IP configuration for the isolated `company.local` (`COMP`) lab envir
 | --- | --- | --- |
 | `192.168.100.1` | Lab host / virtual network gateway | Static (hypervisor) |
 | `192.168.100.2 – .4` | Reserved for core infrastructure | Reserved (outside DHCP pool) |
-| `192.168.100.5` | `AD-1` (`AD-1.company.local`) | Static |
+| `192.168.100.5` | `AD-1` (`AD-1.company.local`) | Static (Phase 1) |
 | `192.168.100.6 – .100` | `LAN-Clients` DHCP pool | Dynamic |
 | `192.168.100.6` | `LAB-PC` (`LAB-PC.company.local`) | Active DHCP lease |
-| `192.168.100.101 – .254` | Reserved for future servers / static hosts | Reserved (outside DHCP pool) |
+| `192.168.100.101` | `FS-01` (`FS-01.company.local`) — Member File Server | Static (planned, Phase 1b) |
+| `192.168.100.102` | `AD-2` (`AD-2.company.local`) — Secondary DC | Static (optional) |
+| `192.168.100.103 – .254` | Reserved for future servers / static hosts | Reserved (outside DHCP pool) |
 | `10.126.148.11` | osTicket container | Static on Incus bridge |
 
 ## DHCP
@@ -39,14 +41,13 @@ Network and IP configuration for the isolated `company.local` (`COMP`) lab envir
 - Scope Name: `LAN-Clients`
 - Scope ID: `192.168.100.0/24` (`255.255.255.0`)
 - Range: `192.168.100.6 – 192.168.100.100`
-- Reserved / Outside Pool: `.1 – .5` (gateway and `AD-1`), `.101 – .254` (future infrastructure)
+- Reserved / Outside Pool: `.1 – .5` (gateway and `AD-1`), `.101 – .254` (member servers and future infrastructure)
 - Lease Duration: 8 days (`8.00:00:00` / `691200` seconds)
 - Scope Options:
   - `003 Router` = `192.168.100.1`
   - `006 DNS Servers` = `192.168.100.5`
   - `015 DNS Domain Name` = `company.local`
   - `051 Lease` = `691200` (8 days)
-  - Phase 3 (planned): `066 Boot Server Host Name`, `067 Bootfile Name` = `ipxe.efi` (UEFI) or `undionly.kpxe` (BIOS)
 - Do not run DHCP on the hypervisor's default network. Use an isolated virtual network with hypervisor DHCP disabled.
 
 ## DNS
@@ -76,8 +77,9 @@ The existing osTicket container is on `10.126.148.0/24` (Incus), while the lab i
 | 123 | UDP | NTP |
 | 135 | TCP | RPC |
 | 389/636 | TCP | LDAP / LDAPS |
-| 445 | TCP | SMB |
-| 5985 | TCP | WinRM (lab only) |
+| 443 | TCP | Outbound HTTPS (Entra Cloud Sync, Intune, Autopilot) |
+| 445 | TCP | SMB (signed) |
+| 5985 | TCP | WinRM (lab management only) |
 | 80 | TCP | osTicket |
 
 ## Phase 1 verification
