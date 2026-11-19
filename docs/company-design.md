@@ -1,99 +1,86 @@
 # Company design
 
-> First pass — the target design for the Phase 1 build. The lab host is still open; everything below is what the environment should look like once it is chosen.
+> Reflects the deployed Phase 1 `company.local` (`COMP`) Active Directory environment and planned expansion across subsequent phases.
 
 ## The company
 
-**Lowcountry Fabrication LLC** is a fictional 20-person metal fabrication shop in Ladson, South Carolina. It cuts, bends, welds, and finishes steel and aluminum parts for local manufacturers. IT supports three groups: office staff on Microsoft 365, engineers who need a protected file share and CAD files, and a shop floor with shared kiosks and label printers.
+**COMP** (`company.local`) is a fictional multi-branch organization used to simulate an enterprise Windows Server Active Directory environment. The domain is organized by branch site under `CompanySites` (`Branch 1` and `Branch 2`), supporting branch-level departmental teams (IT and Finance) with dedicated OUs for `Computers`, `Groups`, and `Users`.
 
 The lab is a simulation, not a production environment. All names, users, and data are fictional.
 
-## Departments
+## Branches and departments
 
-| Department | OU | Users | What they do | IT needs |
+| Branch / Department | OU Path | Users | Security Group | Current Members |
 | --- | --- | --- | --- | --- |
-| Office | `OU=Office` | 6 | HR, accounting, payroll, reception | Microsoft 365, printers, file share, line-of-business app |
-| Engineering | `OU=Engineering` | 6 | Mechanical/manufacturing engineering, CAD, quality | Protected Engineering share, CAD files, larger monitors, Microsoft 365 |
-| Shop Floor | `OU=ShopFloor` | 8 | Welders, CNC/press brake operators, fabrication, maintenance | Shared kiosk, label printer, hardware support, no email on the kiosk |
+| Branch 1 — IT | `OU=Branch 1,OU=CompanySites` | 3 | `SG_B1_IT` | `Mike Smith`, `Silas Daley`, `Tom Brady` |
+| Branch 2 — Finance | `OU=Branch 2,OU=CompanySites` | 3 | `SG_B2_Finance` | `George Brown`, `Joe Burrow`, `Mary Jane` |
 
 ## OU structure
 
 ```text
-LCF
-├── Users
-│   ├── Office
-│   ├── Engineering
-│   ├── ShopFloor
-│   └── Disabled          # offboarded users land here before deletion
-├── Computers
-│   ├── Workstations
-│   ├── Kiosks
-│   └── Servers
-└── Groups
+company.local
+└── CompanySites
+    ├── Branch 1
+    │   ├── Computers
+    │   ├── Groups          # SG_B1_IT
+    │   └── Users           # Mike Smith, Silas Daley, Tom Brady
+    └── Branch 2
+        ├── Computers
+        ├── Groups          # SG_B2_Finance
+        └── Users           # George Brown, Joe Burrow, Mary Jane
 ```
 
 Rules:
 
-- Every user goes in the OU for their department; never leave users in `CN=Users`.
-- Every computer goes in `Workstations` or `Kiosks` at join time (`-OUPath`), never `CN=Computers`.
-- Disabled users are moved to `Disabled`, stripped of groups, and kept for 30 days.
-- Department policies link at the department OU; computer policies link at `Workstations` and `Kiosks`.
+- Every user goes in the `Users` OU under their respective branch (`Branch 1` or `Branch 2`); never leave users in the default `CN=Users` container.
+- Every computer goes in the branch `Computers` OU at join time (`-OUPath`), never the default `CN=Computers` container.
+- Every user is placed in the security group corresponding to their branch and role (`SG_B1_IT` or `SG_B2_Finance`).
+- Branch and department Group Policies link at the `CompanySites` or branch OUs (`Branch 1`, `Branch 2`).
 
 ## Naming conventions
 
 | Object | Pattern | Example |
 | --- | --- | --- |
-| User (SAM/UPN) | `first.last` / `first.last@lcf.local` | `maya.chen` |
-| Workstation | `LCF-WS-###` | `LCF-WS-001` |
-| Kiosk | `LCF-KS-###` | `LCF-KS-001` |
-| Server | `LCF-<role>##` | `LCF-DC01`, `LCF-FOG01` |
-| Global group | `GG-<Department>` | `GG-Engineering` |
-| Domain local group | `DL-Share-<Share>-<Access>` | `DL-Share-Engineering-RW` |
-| Home folder | `\\LCF-DC01\Home$\<username>` | `\\LCF-DC01\Home$\maya.chen` |
+| Domain / NetBIOS | `company.local` / `COMP` | `company.local` |
+| Domain Controller | `AD-#` | `AD-1` (`AD-1.company.local`) |
+| Client Workstation | `LAB-PC` / `COMP-WS-###` | `LAB-PC` (`LAB-PC.company.local`) |
+| Kiosk | `COMP-KS-###` | `COMP-KS-001` |
+| Member Server | `COMP-<role>##` | `COMP-FOG01` |
+| Security Group | `SG_B<Branch>_<Department>` | `SG_B1_IT`, `SG_B2_Finance` |
+| Share Permission Group | `DL-Share-<Share>-<Access>` | `DL-Share-Finance-RW` |
+| Home folder | `\\AD-1\Home$\<username>` | `\\AD-1\Home$\silas.daley` |
 
-## Groups and permissions (AGDLP)
+## Groups and permissions
 
-Accounts go in global groups; global groups go in domain local groups; domain local groups get the permission.
+Users are assigned to branch/department security groups (`SG_B1_IT`, `SG_B2_Finance`), which control access to departmental resources and shares.
 
-| Global group | Members | Domain local group | Permission | Resource |
-| --- | --- | --- | --- | --- |
-| `GG-Office` | Office users | `DL-Share-Office-RW` | Modify | `\\LCF-DC01\Office` |
-| `GG-Engineering` | Engineering users | `DL-Share-Engineering-RW` | Modify | `\\LCF-DC01\Engineering` |
-| `GG-ShopFloor` | Shop Floor users | `DL-Share-ShopFloor-RW` | Modify | `\\LCF-DC01\ShopFloor` |
-| `GG-AllStaff` | Everyone | `DL-Share-Company-RO` | Read | `\\LCF-DC01\Company` |
+| Security group | OU Location | Members | Target Resource |
+| --- | --- | --- | --- |
+| `SG_B1_IT` | `CompanySites/Branch 1/Groups` | Branch 1 IT staff (`Mike Smith`, `Silas Daley`, `Tom Brady`) | `\\AD-1\IT` |
+| `SG_B2_Finance` | `CompanySites/Branch 2/Groups` | Branch 2 Finance staff (`George Brown`, `Joe Burrow`, `Mary Jane`) | `\\AD-1\Finance` |
 
-Share permissions: `Everyone` / `Full Control` at the share; NTFS does the enforcement. Be ready to explain why — share permissions are coarse and do not survive a file copy; NTFS is the real ACL.
+Share permissions: `Everyone` / `Full Control` at the share; NTFS does the enforcement. Share permissions are coarse and do not survive a file copy; NTFS is the real ACL.
 
 ## Lab machines
 
 | Machine | Role | OS | RAM | Network |
 | --- | --- | --- | --- | --- |
-| `LCF-DC01` | AD DS, DNS, DHCP, file shares, print server | Windows Server 2025 eval (x64) | 4 GB | `192.168.100.5` static |
-| `LCF-FOG01` | FOG Project PXE imaging | Debian 13 | 2 GB | `192.168.100.6` static |
-| `LCF-WS-001` | Standard user workstation | Windows 11 eval | 4 GB | DHCP reservation `.110` |
-| `LCF-KS-001` | Shop-floor kiosk; run only when testing | Windows 11 eval | 4 GB | DHCP reservation `.111` |
+| `AD-1` | AD DS, DNS, DHCP, file shares | Windows Server 2025 Standard Eval (x64) | 4 GB | `192.168.100.5` static |
+| `LAB-PC` | Domain client workstation | Windows 11 Eval | 4 GB | `192.168.100.6` (DHCP lease) |
+| `COMP-FOG01` | FOG Project PXE imaging (Phase 3) | Debian 13 | 2 GB | `192.168.100.7` static/reserved |
+| `COMP-KS-001` | Kiosk test client (Phase 4) | Windows 11 Eval | 4 GB | DHCP (`192.168.100.6 – .100`) |
 | `osTicket` | Ticketing (existing instance) | Debian 13 container | 1 GB | `10.126.148.11` (routed) |
-| Used OptiPlex/EliteDesk | Physical PXE + hardware lab | Windows 11 after imaging | — | DHCP `.112+` |
-
-> The Windows Server DC must run on x86. This Mac is Apple Silicon and Windows Server 2025 has no ARM64 build; the lab host is either the existing x86 Linux box or the used PC. Decide the host before building.
 
 ## Network
 
 | Item | Value |
 | --- | --- |
-| Lab subnet | `192.168.100.0/24` |
+| Lab subnet | `192.168.100.0/24` (`255.255.255.0`) |
 | Default gateway | `192.168.100.1` (isolated virtual network host) |
-| DHCP scope | `192.168.100.100 – 192.168.100.200` |
-| DNS server | `192.168.100.5` (LCF-DC01 only) |
-| Domain | `lcf.local` / NetBIOS `LCF` |
-| FOG server | `192.168.100.6` |
+| DHCP scope (`LAN-Clients`) | `192.168.100.6 – 192.168.100.100` (8-day lease) |
+| DNS server | `192.168.100.5` (`AD-1.company.local`) |
+| Domain | `company.local` / NetBIOS `COMP` |
+| Active client lease | `192.168.100.6` (`LAB-PC.company.local`) |
 | osTicket | `10.126.148.11`, routed via `192.168.100.1` |
 
 Full IP plan, DHCP options, and isolation rules: [`network-plan.md`](network-plan.md).
-
-## Open decisions (confirm before the Phase 1 build)
-
-- [ ] Lab host: existing x86 Linux host vs. used OptiPlex/EliteDesk as the hypervisor.
-- [ ] Domain name: `lcf.local` (lab only) vs. `lcf.internal` (avoids split-horizon DNS if this ever touches a real domain).
-- [ ] osTicket: keep the existing `10.126.148.11` container and route to it, or rebuild it on the lab subnet.
-- [ ] Physical PC: model, price, pickup date.

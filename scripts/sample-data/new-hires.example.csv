@@ -1,21 +1,9 @@
-FirstName,LastName,Department,Title,StartDate
-Maya,Chen,Office,HR Generalist,2026-11-10
-Daniel,Ortiz,Office,Accounting Manager,2026-11-10
-Priya,Nair,Office,Accounts Payable Clerk,2026-11-16
-Robert,Fields,Office,Office Manager,2026-11-16
-Lena,Brooks,Office,Receptionist,2026-11-30
-Marcus,Hale,Office,Payroll Specialist,2026-12-07
-Aisha,Rahman,Engineering,Mechanical Engineer,2026-11-10
-Thomas,Becker,Engineering,Manufacturing Engineer,2026-11-16
-Elena,Vasquez,Engineering,CAD Designer,2026-11-16
-Jack,Monroe,Engineering,Quality Engineer,2026-11-30
-Sofia,Patel,Engineering,Engineering Manager,2026-11-30
-Derek,Kim,Engineering,Process Technician,2026-12-07
-Luis,Romero,ShopFloor,Welder,2026-11-10
-Nathan,Johnson,ShopFloor,CNC Operator,2026-11-10
-Caleb,Wright,ShopFloor,Press Brake Operator,2026-11-16
-Omar,Haddad,ShopFloor,Fabricator,2026-11-16
-Grace,Lin,ShopFloor,Quality Inspector,2026-11-30
-Travis,Boone,ShopFloor,Shop Supervisor,2026-11-30
-Andre,Miles,ShopFloor,Maintenance Technician,2026-12-07
-Kevin,Doyle,ShopFloor,Material Handler,2026-12-07
+FirstName,LastName,Branch,Department,Group,Title,StartDate
+Mike,Smith,Branch 1,IT,SG_B1_IT,Systems Administrator,2026-11-10
+Silas,Daley,Branch 1,IT,SG_B1_IT,IT Lead,2026-11-10
+Tom,Brady,Branch 1,IT,SG_B1_IT,Help Desk Technician,2026-11-16
+George,Brown,Branch 2,Finance,SG_B2_Finance,Financial Analyst,2026-11-10
+Joe,Burrow,Branch 2,Finance,SG_B2_Finance,Accounting Manager,2026-11-16
+Mary,Jane,Branch 2,Finance,SG_B2_Finance,Accounts Payable Specialist,2026-11-16
+Maya,Chen,Branch 1,IT,SG_B1_IT,Network Engineer,2026-11-30
+Daniel,Ortiz,Branch 2,Finance,SG_B2_Finance,Payroll Specialist,2026-11-30

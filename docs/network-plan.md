@@ -1,60 +1,62 @@
 # Network and IP plan
 
-Target design for the isolated LCF lab. First pass — confirm the host before building.
+Network and IP configuration for the isolated `company.local` (`COMP`) lab environment.
 
 ## Design rules
 
-1. The lab network is isolated from the home LAN. The DC is the only DHCP server; the hypervisor's DHCP is off.
-2. `LCF-DC01` is static; everything else gets its address from the DC.
-3. Domain clients use `192.168.10.5` for DNS only. No router or public DNS on a domain client.
-4. `LCF-FOG01` is static and is the PXE boot target.
+1. The lab network is isolated from the home LAN. `AD-1` is the only DHCP server; the hypervisor's DHCP is off.
+2. `AD-1` (`192.168.100.5`) is static; client workstations receive their IP configuration from `AD-1` via DHCP.
+3. Domain clients use `192.168.100.5` for DNS only. No router or public DNS on a domain client.
+4. `COMP-FOG01` is the PXE boot target for Phase 3 imaging.
 5. osTicket stays on its existing Incus network and is reached through the lab host, not exposed to the home LAN.
 
 ## Subnet
 
 | Item | Value |
 | --- | --- |
-| Network | `192.168.10.0/24` |
-| Gateway | `192.168.10.1` |
-| Broadcast | `192.168.10.255` |
-| Usable | `192.168.10.1 – 192.168.10.254` |
-| Domain | `company.local` |
+| Network | `192.168.100.0/24` |
+| Subnet Mask | `255.255.255.0` |
+| Gateway | `192.168.100.1` |
+| Broadcast | `192.168.100.255` |
+| Usable | `192.168.100.1 – 192.168.100.254` |
+| Domain | `company.local` (NetBIOS `COMP`) |
 
 ## Address plan
 
 | Address | Device | Assignment |
 | --- | --- | --- |
-| `192.168.10.1` | Lab host / virtual network gateway | Static (hypervisor) |
-| `192.168.10.5` | `LCF-DC01` | Static |
-| `192.168.10.6` | `LCF-FOG01` | Static |
-| `192.168.10.100 – .200` | DHCP pool | Dynamic |
-| `192.168.10.110` | `LCF-WS-001` | DHCP reservation |
-| `192.168.10.111` | `LCF-KS-001` | DHCP reservation |
-| `192.168.10.112+` | Physical test PC | DHCP |
+| `192.168.100.1` | Lab host / virtual network gateway | Static (hypervisor) |
+| `192.168.100.2 – .4` | Reserved for core infrastructure | Reserved (outside DHCP pool) |
+| `192.168.100.5` | `AD-1` (`AD-1.company.local`) | Static |
+| `192.168.100.6 – .100` | `LAN-Clients` DHCP pool | Dynamic |
+| `192.168.100.6` | `LAB-PC` (`LAB-PC.company.local`) | Active DHCP lease |
+| `192.168.100.101 – .254` | Reserved for future servers / static hosts | Reserved (outside DHCP pool) |
 | `10.126.148.11` | osTicket container | Static on Incus bridge |
 
 ## DHCP
 
-- Scope: `192.168.100.0/24`, range `192.168.100.100 – 192.168.100.200`.
-- Exclusions: `.1 – .99` (infrastructure), `.201 – .254` (future).
-- Lease: 8 days.
-- Options:
+- Server: `AD-1.company.local` (`192.168.100.5`), authorized in Active Directory (`Add-DhcpServerInDC`).
+- Scope Name: `LAN-Clients`
+- Scope ID: `192.168.100.0/24` (`255.255.255.0`)
+- Range: `192.168.100.6 – 192.168.100.100`
+- Reserved / Outside Pool: `.1 – .5` (gateway and `AD-1`), `.101 – .254` (future infrastructure)
+- Lease Duration: 8 days (`8.00:00:00` / `691200` seconds)
+- Scope Options:
   - `003 Router` = `192.168.100.1`
   - `006 DNS Servers` = `192.168.100.5`
-  - `015 DNS Domain Name` = `lcf.local`
-  - `051 Lease` = 8 days
-  - Phase 3: `066 Boot Server Host Name` = `192.168.100.6`, `067 Bootfile Name` = `ipxe.efi` (UEFI) or `undionly.kpxe` (BIOS)
-- Authorize the DHCP server in AD (`Add-DhcpServerInDC`); an unauthorized server will not lease to domain clients.
-- Do not run DHCP on the hypervisor's default network. On Fusion, use a custom vmnet with DHCP off; on UTM, use an isolated network with DHCP off; on libvirt, use an isolated network with no `<dhcp>` block.
+  - `015 DNS Domain Name` = `company.local`
+  - `051 Lease` = `691200` (8 days)
+  - Phase 3 (planned): `066 Boot Server Host Name`, `067 Bootfile Name` = `ipxe.efi` (UEFI) or `undionly.kpxe` (BIOS)
+- Do not run DHCP on the hypervisor's default network. Use an isolated virtual network with hypervisor DHCP disabled.
 
 ## DNS
 
-- AD-integrated zone `lcf.local` on `LCF-DC01`.
-- Reverse zone `100.168.192.in-addr.arpa`.
-- Forwarders: `1.1.1.1`, `8.8.8.8` only if the lab needs internet; otherwise none.
-- Clients: `192.168.100.5` only. Remove any public DNS from the client NIC.
-- Time: the DC holds the PDC emulator role; clients sync to `LCF-DC01`. Kerberos fails past five minutes of skew.
-- Verify: `nslookup lcf.local`, `nslookup lcf-dc01.lcf.local`, `Resolve-DnsName _ldap._tcp.dc._msdcs.lcf.local -Type SRV`.
+- AD-integrated forward lookup zones on `AD-1`:
+  - `company.local` (Active Directory-Integrated Primary)
+  - `_msdcs.company.local` (Active Directory-Integrated Primary)
+- `AD-1` points to `127.0.0.1` for local DNS resolution; domain clients receive `192.168.100.5` via DHCP Option `006`.
+- Time: `AD-1` holds the PDC emulator role; domain clients sync time to `AD-1`. Kerberos fails past five minutes of skew.
+- Verify: `nslookup company.local`, `Resolve-DnsName _ldap._tcp.dc._msdcs.company.local -Type SRV`.
 
 ## osTicket route
 
@@ -62,9 +64,7 @@ The existing osTicket container is on `10.126.148.0/24` (Incus), while the lab i
 
 - Host: `net.ipv4.ip_forward = 1`; firewall allows forwarding between `virbr1` and `incusbr0`.
 - Windows VMs: persistent route `10.126.148.0/24` via `192.168.100.1`.
-- Verify from `LCF-WS-001`: `ping 10.126.148.11`, then open `http://10.126.148.11/`.
-
-If the host is rebuilt or osTicket is moved onto the lab subnet, update this section and the static route.
+- Verify from `LAB-PC`: `ping 10.126.148.11`, then open `http://10.126.148.11/`.
 
 ## Ports used
 
@@ -83,10 +83,9 @@ If the host is rebuilt or osTicket is moved onto the lab subnet, update this sec
 ## Phase 1 verification
 
 ```powershell
-ipconfig /all          # DHCP Server and DNS Server must both be 192.168.100.5
-nslookup lcf.local
-Resolve-DnsName _ldap._tcp.dc._msdcs.lcf.local -Type SRV
-Test-ComputerSecureChannel -Verbose
-gpresult /r
-net use E: \\LCF-DC01\Engineering
+ipconfig /all                                              # Confirm static IP 192.168.100.5 on AD-1 and company.local DNS suffix
+nslookup company.local                                     # Resolves company.local to 192.168.100.5
+Get-DhcpServerv4Scope                                      # Confirm LAN-Clients scope (192.168.100.6 - 192.168.100.100) is Active
+Get-DhcpServerv4OptionValue -ScopeId 192.168.100.0         # Confirm options 003, 006, 015, 051
+Get-DhcpServerv4Lease -ScopeId 192.168.100.0               # Confirm active lease (192.168.100.6 to LAB-PC.company.local)
 ```

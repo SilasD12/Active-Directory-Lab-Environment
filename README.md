@@ -1,8 +1,8 @@
-# Lowcountry Fabrication IT
+# Replica Company AD (`COMP`)
 
-Lowcountry Fabrication is a fictional 20-person metal fabrication shop in Ladson, South Carolina. This repo is the IT lab I built for it: a Windows Server domain with AD DS, DNS, DHCP, file shares, and Group Policy; PowerShell onboarding and offboarding; FOG PXE imaging; a documented break/fix ticket queue in osTicket; and a later Entra ID/Intune hybrid phase. Everything here is a lab — not production, not a real company.
+This repo documents the Active Directory IT lab I built for a multi-branch company (`company.local` / NetBIOS `COMP`): a Windows Server 2025 domain controller (`AD-1`) with AD DS, DNS, DHCP, file shares, and Group Policy; PowerShell onboarding and offboarding; FOG PXE imaging; a documented break/fix ticket queue in osTicket; and a later Entra ID/Intune hybrid phase. Everything here is a lab — not production, not a real company.
 
-**Status:** Phase 1 design in progress. The company design, network plan, and 20-user sample data are drafted; the lab build starts once the x86 host is chosen.
+**Status:** Phase 1 complete (`AD-1.company.local` running AD DS, DNS, and DHCP with the `CompanySites` branch OU structure, security groups, and client lease verified).
 
 ## Network diagram
 
@@ -12,7 +12,7 @@ Lowcountry Fabrication is a fictional 20-person metal fabrication shop in Ladson
 
 | Skill | Evidence |
 | --- | --- |
-| AD design: OUs, AGDLP groups, naming | [`docs/company-design.md`](docs/company-design.md) |
+| AD design: OUs, security groups, naming | [`docs/company-design.md`](docs/company-design.md), [`phases/phase-1-foundation.md`](phases/phase-1-foundation.md) |
 | Network plan: subnet, DHCP, DNS, routing | [`docs/network-plan.md`](docs/network-plan.md) |
 | PowerShell onboarding/offboarding | `scripts/` — Phase 2 |
 | Windows imaging: FOG + answer file | `deployment/` — Phase 3 |
@@ -38,7 +38,7 @@ Lowcountry Fabrication is a fictional 20-person metal fabrication shop in Ladson
 
 | Folder | Contents |
 | --- | --- |
-| `docs/` | Company design, network plan, and diagrams |
+| `docs/` | Company design, network plan, diagrams, and phase screenshots |
 | `scripts/` | Onboarding and offboarding PowerShell, sample CSVs |
 | `gpo/` | GPO list and exported reports |
 | `deployment/` | FOG notes and answer files (secrets removed) |
