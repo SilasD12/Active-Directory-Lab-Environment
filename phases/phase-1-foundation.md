@@ -25,7 +25,8 @@
 ![nslookup company.local verification](../docs/screenshots/phase1/verify-nslookup-company-local.png)
 
 ## Problems I hit
-
+- I had an issue with LAB-PC joining company.local due to an incorrectly configured network bridge in QEMU / KVM that had DHCP enabled within the virtual network. This conflicted with the DHCP server I setup on the DC. 
+- The DC was using an incorrect IP address that wasn't in the network assigned by the same network bridge, which also resulted in the LAB-PC not being able to connect to the domain. 
 ## Evidence
 
 ### Active Directory: Branch 1 (`IT`)
