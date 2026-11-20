@@ -26,7 +26,8 @@
 
 ## Problems I hit
 - I had an issue with LAB-PC joining company.local due to an incorrectly configured network bridge in QEMU / KVM that had DHCP enabled within the virtual network. This conflicted with the DHCP server I setup on the DC. 
-- The DC was using an incorrect IP address that wasn't in the network assigned by the same network bridge, which also resulted in the LAB-PC not being able to connect to the domain. 
+- The DC was using an incorrect IP address that wasn't in the network assigned by the same network bridge, which also resulted in the LAB-PC not being able to connect to the domain.
+- The FS-01 Windows Server Core wouldn't join the domain at first since the Netlogon service wasn't running. Restarting the server fixed it (I also had to restart it to finish changing its name). 
 ## Evidence
 
 ### Active Directory: Branch 1 (`IT`)
