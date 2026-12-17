@@ -30,7 +30,7 @@ Network and IP configuration for the isolated `company.local` (`COMP`) lab envir
 | `192.168.100.5` | `AD-1` (`AD-1.company.local`) | Static (Phase 1) |
 | `192.168.100.6 – .100` | `LAN-Clients` DHCP pool | Dynamic |
 | `192.168.100.6` | `LAB-PC` (`LAB-PC.company.local`) | Active DHCP lease |
-| `192.168.100.101` | `FS-01` (`FS-01.company.local`) — Member File Server | Static (planned, Phase 1b) |
+| `192.168.100.101` | `FS-01` (`FS-01.company.local`) — Member File Server | Static (Phase 1b) |
 | `192.168.100.102` | `AD-2` (`AD-2.company.local`) — Secondary DC | Static (optional) |
 | `192.168.100.103 – .254` | Reserved for future servers / static hosts | Reserved (outside DHCP pool) |
 | `10.126.148.11` | osTicket container | Static on Incus bridge |

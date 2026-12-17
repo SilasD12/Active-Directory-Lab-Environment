@@ -25,15 +25,15 @@ Current Phase 1 deployed structure plus planned operational OUs (`Admin`, `Serve
 company.local
 ├── Admin                       # (Phase 3) Dedicated adm.* accounts, PAW/admin groups, delegation
 ├── Disabled Users              # (Phase 2) Offboarding landing OU (accounts disabled, groups stripped)
-├── Servers                     # (Phase 1b/3) Member servers (FS-01) — separate from DCs and workstations
+├── Servers                     # Member servers (FS-01) — separate from DCs and workstations
 └── CompanySites
     ├── Branch 1
     │   ├── Computers
-    │   ├── Groups              # SG_B1_IT, DL-Share-IT-RW (Phase 1b)
+    │   ├── Groups              # SG_B1_IT, DL-Share-IT-RW
     │   └── Users               # Mike Smith, Silas Daley, Tom Brady
     └── Branch 2
         ├── Computers
-        ├── Groups              # SG_B2_Finance, DL-Share-Finance-RW (Phase 1b)
+        ├── Groups              # SG_B2_Finance, DL-Share-Finance-RW
         └── Users               # George Brown, Joe Burrow, Mary Jane
 ```
 
@@ -76,7 +76,7 @@ Departmental file shares live on the dedicated member file server **`FS-01`** ra
 | --- | --- | --- | --- | --- | --- |
 | `AD-1` | AD DS, DNS, DHCP | Windows Server 2025 Standard Eval (x64) | 4 GB | `192.168.100.5` static | Deployed (Phase 1) |
 | `LAB-PC` | Domain client workstation | Windows 11 Eval | 4 GB | `192.168.100.6` (DHCP lease) | Deployed (Phase 1) |
-| `FS-01` | Member file server (SMB / AGDLP shares) | Windows Server 2025 Standard Eval (x64) | 2–4 GB | `192.168.100.101` static | Planned (Phase 1b) |
+| `FS-01` | Member file server (SMB / AGDLP shares) | Windows Server 2025 Core Eval (x64) | 2–4 GB | `192.168.100.101` static | Deployed (Phase 1b) |
 | `AD-2` *(optional)* | Secondary DC (AD DS, DNS replication) | Windows Server 2025 Core Eval (x64) | 2 GB | `192.168.100.102` static | Optional (RAM permitting) |
 | `COMP-WS-002` | Provisioning / Autopilot / GPO test client | Windows 11 Eval | 4 GB | DHCP (`192.168.100.6 – .100`) | Planned (Phase 3–4) |
 | `osTicket` | Ticketing (existing instance) | Debian 13 container | 1 GB | `10.126.148.11` (routed) | Existing |

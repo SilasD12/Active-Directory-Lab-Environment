@@ -2,6 +2,7 @@
 
 ## Goal
 - Set up an Active Directory forest and domain (`company.local`) on a Windows Server 2025 Domain Controller (`AD-1`) with **AD DS**, **DNS**, and **DHCP** roles installed and configured.
+- Deploy a dedicated Windows Server 2025 Core member file server (`FS-01`) placed in `OU=Servers` hosting departmental SMB shares (`\\FS-01\IT`, `\\FS-01\Finance`) secured with **AGDLP** permissions.
 
 ## What I built
 - **Domain Controller (`AD-1.company.local`)**: Configured with a static IP of `192.168.100.5/24` (gateway `192.168.100.1`), running AD DS, DNS, and DHCP.
@@ -14,6 +15,10 @@
   - Users: `George Brown`, `Joe Burrow`, and `Mary Jane` in `CompanySites/Branch 2/Users` (all added as members of `SG_B2_Finance`).
 - **DNS**: Configured Active Directory-integrated forward lookup zones for `company.local` and `_msdcs.company.local`.
 - **DHCP**: Created and authorized the `LAN-Clients` IPv4 scope (`192.168.100.0/24`, range `192.168.100.6 – 192.168.100.100`, 8-day lease) with options `003 Router` (`192.168.100.1`), `006 DNS Servers` (`192.168.100.5`), and `015 DNS Domain Name` (`company.local`), actively leasing `192.168.100.6` to `LAB-PC.company.local`.
+- **Member File Server (`FS-01.company.local` — Phase 1b)**:
+  - Deployed Windows Server 2025 Core with static IP `192.168.100.101/24` (gateway `192.168.100.1`, DNS `192.168.100.5`), joined to `company.local`, and organized under `OU=Servers,DC=company,DC=local`.
+  - Created Domain Local resource groups `DL-Share-IT-RW` (`Branch 1/Groups`, member: `SG_B1_IT`) and `DL-Share-Finance-RW` (`Branch 2/Groups`, member: `SG_B2_Finance`) following **AGDLP**.
+  - Published `\\FS-01\IT` (`C:\Shares\IT`) and `\\FS-01\Finance` (`C:\Shares\Finance`) with SMB share permissions (`Authenticated Users: Change`, `BUILTIN\Administrators: Full`) and isolated NTFS ACLs (inheritance disabled; `DL-Share-IT-RW` / `DL-Share-Finance-RW` granted `Modify`, plus `BUILTIN\Administrators` and `NT AUTHORITY\SYSTEM` `Full Control`).
 
 ## Done-when check
 - Verified static IP configuration (`192.168.100.5/24`), primary DNS suffix (`company.local`), and local DNS server assignment on `AD-1` using `ipconfig /all`:
@@ -23,6 +28,8 @@
 - Verified DNS resolution for `company.local` returning `192.168.100.5` via `nslookup company.local`:
 
 ![nslookup company.local verification](../docs/screenshots/phase1/verify-nslookup-company-local.png)
+
+- Verified `FS-01` static IP (`192.168.100.101`), SMB share permissions, NTFS AGDLP ACLs, and cross-department share isolation from `LAB-PC` (IT user can write to `\\FS-01\IT` and is denied `\\FS-01\Finance`; Finance user can write to `\\FS-01\Finance` and is denied `\\FS-01\IT`).
 
 ## Problems I hit
 - I had an issue with LAB-PC joining company.local due to an incorrectly configured network bridge in QEMU / KVM that had DHCP enabled within the virtual network. This conflicted with the DHCP server I setup on the DC. 
@@ -65,3 +72,23 @@
 
 **DHCP — Active Client Lease (`Get-DhcpServerv4Lease` for `LAB-PC.company.local`)**
 ![DHCP Active Lease](../docs/screenshots/phase1/dhcp-active-lease.jpg)
+
+### Member File Server (`FS-01`) & AGDLP Verification (Phase 1b)
+
+**`FS-01` Network Configuration (`Get-NetIPConfiguration`)**
+![FS-01 Network Configuration](../docs/screenshots/phase1/fs01-network-config.png)
+
+**`FS-01` SMB Shares, Share Permissions, and NTFS ACLs (`Get-SmbShare`, `Get-SmbShareAccess`, `icacls`)**
+![FS-01 SMB Shares and NTFS ACLs](../docs/screenshots/phase1/fs01-shares-and-acls.png)
+
+**Client Verification (`LAB-PC`): IT User (`SG_B1_IT`) — `\\FS-01\IT` Read/Write Allowed**
+![IT User Allowed on IT Share](../docs/screenshots/phase1/verify-share-it-user-it-allowed.jpg)
+
+**Client Verification (`LAB-PC`): IT User (`SG_B1_IT`) — `\\FS-01\Finance` Access Denied**
+![IT User Denied on Finance Share](../docs/screenshots/phase1/verify-share-it-user-finance-denied.jpg)
+
+**Client Verification (`LAB-PC`): Finance User (`SG_B2_Finance`) — `\\FS-01\Finance` Read/Write Allowed**
+![Finance User Allowed on Finance Share](../docs/screenshots/phase1/verify-share-finance-user-finance-allowed.jpg)
+
+**Client Verification (`LAB-PC`): Finance User (`SG_B2_Finance`) — `\\FS-01\IT` Access Denied**
+![Finance User Denied on IT Share](../docs/screenshots/phase1/verify-share-finance-user-it-denied.jpg)

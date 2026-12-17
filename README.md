@@ -2,7 +2,7 @@
 
 This repo documents the Active Directory and hybrid Windows infrastructure lab I built for a fictional multi-branch company (`company.local` / NetBIOS `COMP`): a Windows Server 2025 Domain Controller (`AD-1`) with AD DS, DNS, and DHCP; a dedicated member file server (`FS-01`) with AGDLP permissions; idempotent PowerShell onboarding and offboarding; 2026 security hardening (Windows LAPS, tiered admin accounts, GPO baselines); hybrid identity and modern provisioning with Microsoft Entra Cloud Sync, Intune, and Windows Autopilot; and a documented break/fix ticket queue in osTicket. Everything here is a lab — not production, not a real company.
 
-**Status:** Phase 1 core complete (`AD-1.company.local` running AD DS, DNS, and DHCP with the `CompanySites` branch OU structure, security groups, and client lease verified). Next up: Member File Server (`FS-01`) and Phase 2 PowerShell lifecycle scripts.
+**Status:** Phase 1 complete (`AD-1.company.local` running AD DS, DNS, and DHCP with the `CompanySites` branch OU structure, security groups, and client lease verified; `FS-01.company.local` member file server deployed with AGDLP shares verified from `LAB-PC`). Phase 3 started (`Hide Control Panel` GPO verified). Next up: Phase 2 PowerShell onboarding/offboarding scripts.
 
 ## Architecture overview
 
@@ -11,7 +11,7 @@ flowchart LR
     subgraph LAN["Isolated Lab Network (192.168.100.0/24 — libvirt)"]
         GW["Lab Gateway<br/>192.168.100.1"]
         DC["AD-1 (Win Server 2025)<br/>AD DS · DNS · DHCP<br/>192.168.100.5"]
-        FS["FS-01 (Win Server 2025)<br/>File Shares · AGDLP<br/>192.168.100.101 (planned)"]
+        FS["FS-01 (Win Server 2025 Core)<br/>File Shares · AGDLP<br/>192.168.100.101"]
         WS["LAB-PC (Windows 11)<br/>Domain Client<br/>192.168.100.6 (DHCP)"]
         DC --- GW
         FS --- GW
