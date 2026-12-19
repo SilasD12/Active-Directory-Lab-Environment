@@ -1,11 +1,11 @@
 # Phase 3: Security hardening and Group Policy
 
 ## Goal
-- Establish a 2026 enterprise Active Directory security baseline and standardized Group Policy architecture on `AD-1`, `FS-01`, and Windows 11 clients:
+- Establish core Active Directory security controls and standardized Group Policy on `AD-1`, `FS-01`, and `LAB-PC`:
   - **Windows LAPS:** Configure native Windows LAPS (Windows Server 2025 / Windows 11) with password encryption backed up to Active Directory and delegated read permissions.
   - **Privilege separation (tiering):** Create dedicated `adm.<username>` accounts in `OU=Admin`, add privileged accounts to **Protected Users**, and delegate help-desk tasks (password resets, computer joins) at the OU level rather than granting Domain Admin.
-  - **Core AD hygiene:** Enable **AD Recycle Bin**, verify **SMB signing**, and configure **BitLocker** recovery key escrow to AD.
-  - **GPO standardization:** Apply scoped GPOs (Microsoft Security Baseline subsets, mapped departmental drives pointing to `\\FS-01\<Share>`, Windows Firewall, password/lockout policy, audit logging) and export HTML GPO reports to `gpo/reports/`.
+  - **AD Recycle Bin:** Enable **AD Recycle Bin** and verify object recovery on a deleted test account.
+  - **GPO standardization:** Apply practical, scoped GPOs (`Hide Control Panel`, mapped departmental drives pointing to `\\FS-01\<Share>`, password/lockout policy, and Windows LAPS) and export HTML GPO reports to `gpo/reports/`.
 
 ## What I built
 - **GPO: `Hide Control Panel` (`{B589314E-DFED-4228-8FC6-B7FAB41DC9DB}`)** — Created and enabled under `company.local` (Owner: `COMPANY\Domain Admins`, indexed in [`gpo/README.md`](../gpo/README.md)):

@@ -15,10 +15,6 @@
 *secret*
 *password*
 
-# Answer files with real credentials (commit only sanitized *.example.xml)
-deployment/answer-files/*.xml
-!deployment/answer-files/*.example.xml
-
 # User data (commit only *.example.csv with fake names)
 scripts/sample-data/*.csv
 !scripts/sample-data/*.example.csv

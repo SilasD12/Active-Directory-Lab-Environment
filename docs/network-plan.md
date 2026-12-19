@@ -5,9 +5,9 @@ Network and IP configuration for the isolated `company.local` (`COMP`) lab envir
 ## Design rules
 
 1. The lab network is isolated from the home LAN. `AD-1` is the only DHCP server; the hypervisor's DHCP is off.
-2. Core infrastructure (`AD-1`, `FS-01`, optional `AD-2`) uses static IPs outside the DHCP pool; client workstations receive their IP configuration from `AD-1` via DHCP.
+2. Core infrastructure (`AD-1`, `FS-01`) uses static IPs outside the DHCP pool; client workstations receive their IP configuration from `AD-1` via DHCP.
 3. Domain clients use `192.168.100.5` for DNS only. No router or public DNS on a domain client.
-4. Outbound HTTPS (`443/TCP`) is permitted through the lab gateway for Windows Updates, Microsoft Entra Cloud Sync, and Intune/Autopilot enrollment in Phase 4.
+4. Outbound HTTPS (`443/TCP`) is permitted through the lab gateway for Windows Updates.
 5. osTicket stays on its existing Incus network and is reached through the lab host, not exposed to the home LAN.
 
 ## Subnet
@@ -31,8 +31,7 @@ Network and IP configuration for the isolated `company.local` (`COMP`) lab envir
 | `192.168.100.6 – .100` | `LAN-Clients` DHCP pool | Dynamic |
 | `192.168.100.6` | `LAB-PC` (`LAB-PC.company.local`) | Active DHCP lease |
 | `192.168.100.101` | `FS-01` (`FS-01.company.local`) — Member File Server | Static (Phase 1b) |
-| `192.168.100.102` | `AD-2` (`AD-2.company.local`) — Secondary DC | Static (optional) |
-| `192.168.100.103 – .254` | Reserved for future servers / static hosts | Reserved (outside DHCP pool) |
+| `192.168.100.102 – .254` | Reserved for future servers / static hosts | Reserved (outside DHCP pool) |
 | `10.126.148.11` | osTicket container | Static on Incus bridge |
 
 ## DHCP
@@ -77,8 +76,8 @@ The existing osTicket container is on `10.126.148.0/24` (Incus), while the lab i
 | 123 | UDP | NTP |
 | 135 | TCP | RPC |
 | 389/636 | TCP | LDAP / LDAPS |
-| 443 | TCP | Outbound HTTPS (Entra Cloud Sync, Intune, Autopilot) |
-| 445 | TCP | SMB (signed) |
+| 443 | TCP | Outbound HTTPS (Windows Updates) |
+| 445 | TCP | SMB |
 | 5985 | TCP | WinRM (lab management only) |
 | 80 | TCP | osTicket |
 
