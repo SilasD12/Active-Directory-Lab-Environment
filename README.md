@@ -1,59 +1,61 @@
-# Replica Company AD (`COMP`)
+# Windows Active Directory Home Lab (`company.local`)
 
-This repo documents the Active Directory and Windows infrastructure lab I built for a fictional multi-branch company (`company.local` / NetBIOS `COMP`): a Windows Server 2025 Domain Controller (`AD-1`) with AD DS, DNS, and DHCP; a dedicated member file server (`FS-01`) with AGDLP permissions; idempotent PowerShell onboarding and offboarding; Active Directory security hardening (Windows LAPS, tiered admin accounts, AD Recycle Bin, GPOs); and a documented break/fix ticket queue in osTicket. Everything here is a lab — not production, not a real company.
+A self-hosted Windows Active Directory lab running in QEMU/KVM that simulates a small two-branch office (`company.local` / NetBIOS `COMPANY`). I built this to practice everyday Help Desk, Desktop Support, and junior Windows administration tasks: user and group management, DNS/DHCP, domain joins, NTFS file share permissions, Group Policy, and PowerShell automation.
 
-**Status:** Phase 1 complete (`AD-1.company.local` running AD DS, DNS, and DHCP with the `CompanySites` branch OU structure, security groups, and client lease verified; `FS-01.company.local` member file server deployed with AGDLP shares verified from `LAB-PC`). Phase 3 started (`Hide Control Panel` GPO verified). Next up: Phase 2 PowerShell onboarding/offboarding verification.
+All company names, users, and sample data are fictional.
 
-## Architecture overview
+## Lab Architecture
 
 ```mermaid
 flowchart LR
-    subgraph LAN["Isolated Lab Network (192.168.100.0/24 — libvirt)"]
+    subgraph LAN["Isolated Lab Network (192.168.100.0/24 - libvirt)"]
         GW["Lab Gateway<br/>192.168.100.1"]
-        DC["AD-1 (Win Server 2025)<br/>AD DS · DNS · DHCP<br/>192.168.100.5"]
-        FS["FS-01 (Win Server 2025 Core)<br/>File Shares · AGDLP<br/>192.168.100.101"]
-        WS["LAB-PC (Windows 11)<br/>Domain Client<br/>192.168.100.6 (DHCP)"]
+        DC["AD-1 (Windows Server 2025)<br/>AD DS · DNS · DHCP<br/>192.168.100.5"]
+        FS["FS-01 (Windows Server 2025 Core)<br/>File Shares · NTFS/AGDLP<br/>192.168.100.101"]
+        WS["LAB-PC (Windows 11)<br/>Domain Workstation<br/>192.168.100.6 (DHCP)"]
         DC --- GW
         FS --- GW
         WS --- GW
     end
 
-    subgraph OPS["Ops Network (10.126.148.0/24 — Incus)"]
+    subgraph OPS["Ops Network (10.126.148.0/24 - Incus)"]
         TICKET["osTicket<br/>10.126.148.11"]
     end
 
     GW <--> TICKET
 ```
 
-## Skills and where to find the evidence
+## What Is Built and Verified
 
-| Skill | Evidence |
-| --- | --- |
-| AD design: OUs, AGDLP groups, naming, member file server | [`docs/company-design.md`](docs/company-design.md), [`phases/phase-1-foundation.md`](phases/phase-1-foundation.md) |
-| Network plan: subnet, DHCP, DNS, inter-bridge routing | [`docs/network-plan.md`](docs/network-plan.md) |
-| PowerShell identity lifecycle (onboarding/offboarding) | `scripts/` — [Phase 2](phases/phase-2-onboarding.md) |
-| AD security hardening & Group Policy (LAPS, tiering, GPOs) | `gpo/` — [Phase 3](phases/phase-3-security-and-gpo.md) |
-| Break/fix troubleshooting, STAR tickets, and KB | `tickets/`, `kb/` — [Phase 5](phases/phase-5-break-fix.md) |
+- **Domain Controller (`AD-1`):** Windows Server 2025 running AD DS, AD-integrated DNS (`company.local`), and an authorized DHCP scope (`192.168.100.6 - .100`) leasing addresses to domain clients.
+- **OU Structure & Security Groups:** Two branch OUs under `CompanySites` (`Branch 1` for IT, `Branch 2` for Finance) with dedicated `Users`, `Groups`, and `Computers` sub-OUs, plus `OU=Servers` for member servers.
+- **Member File Server (`FS-01`):** Windows Server 2025 Core hosting `\\FS-01\IT` and `\\FS-01\Finance` using AGDLP group nesting (`SG_B1_IT` -> `DL-Share-IT-RW`, `SG_B2_Finance` -> `DL-Share-Finance-RW`). Tested read/write access and cross-department denial from `LAB-PC`.
+- **Group Policy (`Hide Control Panel`):** Linked to `CompanySites` to restrict Control Panel and PC Settings for standard users, with an explicit `Apply group policy: Deny` exception for `SG_B1_IT`. Verified on `LAB-PC` with both Finance (blocked) and IT (allowed) accounts.
+- **Help Desk Scripts & Runbooks:** PowerShell scripts for CSV user onboarding, user offboarding, and password resets/account unlocks, paired with step-by-step Tier 1 AD runbooks.
 
-## Phases
+## Core AD Skills & Documentation
 
-1. [Foundation: AD DS, DNS, DHCP, and member file server](phases/phase-1-foundation.md)
-2. [Identity lifecycle: PowerShell onboarding and offboarding](phases/phase-2-onboarding.md)
-3. [Security hardening and Group Policy (LAPS, tiering, GPOs)](phases/phase-3-security-and-gpo.md)
-4. [Break/fix ticket sprint and KB](phases/phase-5-break-fix.md)
-5. [Portfolio polish and documentation audit](phases/phase-6-package.md)
+| Area | What's Included | Where to Look |
+| --- | --- | --- |
+| AD Users, OUs & Groups | Branch OU design, naming conventions, AGDLP group mapping, ADUC screenshots | [`docs/environment.md`](docs/environment.md), [`docs/lab-walkthrough.md`](docs/lab-walkthrough.md) |
+| DNS, DHCP & Domain Joins | Static/DHCP IP plan, DNS zones, active client lease, domain join & trust repair | [`docs/network.md`](docs/network.md), [`runbooks/domain-join-and-trust.md`](runbooks/domain-join-and-trust.md) |
+| File Shares & Permissions | `FS-01` SMB share setup, NTFS ACL isolation, client allow/deny verification | [`docs/lab-walkthrough.md`](docs/lab-walkthrough.md#member-file-server-fs-01-and-file-share-permissions), [`runbooks/shared-folder-access.md`](runbooks/shared-folder-access.md) |
+| Group Policy (GPO) | `Hide Control Panel` GPO with IT delegation exception, verified client tests | [`gpo/README.md`](gpo/README.md), [`runbooks/gpo-troubleshooting.md`](runbooks/gpo-troubleshooting.md) |
+| Password Resets & Unlocks | Lockout status check, unlock/reset script, Event ID 4740 lockout troubleshooting | [`scripts/Reset-CompUserAccess.ps1`](scripts/Reset-CompUserAccess.ps1), [`runbooks/password-reset-and-unlock.md`](runbooks/password-reset-and-unlock.md) |
+| Onboarding & Offboarding | Bulk CSV onboarding script, offboarding script (disable, strip groups, move OU) | [`scripts/README.md`](scripts/README.md), [`runbooks/user-onboarding-offboarding.md`](runbooks/user-onboarding-offboarding.md) |
 
-## Planned / Future Expansion
-
-- [Hybrid identity and modern provisioning (Entra Cloud Sync, Intune, Autopilot)](phases/phase-4-hybrid-and-provisioning.md) — Deferred to a future v2 expansion once the core on-prem lab and break/fix documentation are complete.
-
-## Repo layout
+## Repository Structure
 
 | Folder | Contents |
 | --- | --- |
-| `docs/` | Company design, network plan, and phase screenshots |
-| `scripts/` | Idempotent onboarding/offboarding PowerShell and sample CSVs |
-| `gpo/` | GPO inventory and exported HTML reports |
-| `tickets/` | Break/fix STAR write-ups |
-| `kb/` | Knowledge base articles |
-| `phases/` | Detailed write-up and verification evidence for each phase |
+| `docs/` | Environment overview, network plan, lab walkthrough with verification screenshots, and real issues hit during setup |
+| `gpo/` | Group Policy inventory, link scope, and delegation notes |
+| `runbooks/` | Step-by-step Tier 1 Help Desk procedures for common Windows AD tickets |
+| `scripts/` | PowerShell scripts for onboarding, offboarding, and password/unlock support (plus sample CSV data) |
+
+## Planned Next Steps
+
+- Run and capture verification output for `New-CompUsers.ps1`, `Disable-CompUser.ps1`, and `Reset-CompUserAccess.ps1` against `AD-1`.
+- Add GPOs for mapped departmental drives (`\\FS-01\IT`, `\\FS-01\Finance`) and an account lockout policy, then verify with `gpresult /h`.
+- Delegate Help Desk password-reset/unlock permissions on `CompanySites` and enable AD Recycle Bin for accidental deletion recovery.
+- Document a few common Help Desk break/fix tickets end-to-end using the existing `osTicket` instance (`10.126.148.11`), and explore hybrid sync with Microsoft Entra ID later on.
