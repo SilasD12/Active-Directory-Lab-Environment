@@ -41,7 +41,7 @@ flowchart LR
 | DNS, DHCP & Domain Joins | Static/DHCP IP plan, DNS zones, active client lease, domain join & trust repair | [`docs/network.md`](docs/network.md), [`runbooks/domain-join-and-trust.md`](runbooks/domain-join-and-trust.md) |
 | File Shares & Permissions | `FS-01` SMB share setup, NTFS ACL isolation, client allow/deny verification | [`docs/lab-walkthrough.md`](docs/lab-walkthrough.md#member-file-server-fs-01-and-file-share-permissions), [`runbooks/shared-folder-access.md`](runbooks/shared-folder-access.md) |
 | Group Policy (GPO) | `Hide Control Panel` GPO with IT delegation exception, verified client tests | [`gpo/README.md`](gpo/README.md), [`runbooks/gpo-troubleshooting.md`](runbooks/gpo-troubleshooting.md) |
-| Password Resets & Unlocks | Lockout status check, unlock/reset script, Event ID 4740 lockout troubleshooting | [`scripts/Reset-CompUserAccess.ps1`](scripts/Reset-CompUserAccess.ps1), [`runbooks/password-reset-and-unlock.md`](runbooks/password-reset-and-unlock.md) |
+| Password Resets & Unlocks | Delegated L1 RSAT workflow, lockout troubleshooting, end-to-end `osTicket` ticket `#963597` | [`docs/osticket-walkthrough.md`](docs/osticket-walkthrough.md), [`runbooks/password-reset-and-unlock.md`](runbooks/password-reset-and-unlock.md) |
 | Onboarding & Offboarding | Bulk CSV onboarding script, offboarding script (disable, strip groups, move OU) | [`scripts/README.md`](scripts/README.md), [`runbooks/user-onboarding-offboarding.md`](runbooks/user-onboarding-offboarding.md) |
 
 ## Repository Structure
@@ -57,5 +57,5 @@ flowchart LR
 
 - Run and capture verification output for `New-CompUsers.ps1`, `Disable-CompUser.ps1`, and `Reset-CompUserAccess.ps1` against `AD-1`.
 - Add GPOs for mapped departmental drives (`\\FS-01\IT`, `\\FS-01\Finance`) and an account lockout policy, then verify with `gpresult /h`.
-- Delegate Help Desk password-reset/unlock permissions on `CompanySites` and enable AD Recycle Bin for accidental deletion recovery.
-- Document a few common Help Desk break/fix tickets end-to-end using the existing `osTicket` instance (`10.126.148.11`), and explore hybrid sync with Microsoft Entra ID later on.
+- Enable AD Recycle Bin for accidental deletion recovery and delegate Level 2 (`SG_HelpDesk_L2`) onboarding/offboarding permissions on `CompanySites`.
+- Document additional Help Desk break/fix tickets end-to-end in [`docs/osticket-walkthrough.md`](docs/osticket-walkthrough.md) (building on Ticket `#963597`), and explore hybrid sync with Microsoft Entra ID later on.
