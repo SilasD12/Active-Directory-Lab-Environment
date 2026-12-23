@@ -31,6 +31,7 @@ flowchart LR
 - **OU Structure & Security Groups:** Two branch OUs under `CompanySites` (`Branch 1` for IT, `Branch 2` for Finance) with dedicated `Users`, `Groups`, and `Computers` sub-OUs, plus `OU=Servers` for member servers.
 - **Member File Server (`FS-01`):** Windows Server 2025 Core hosting `\\FS-01\IT` and `\\FS-01\Finance` using AGDLP group nesting (`SG_B1_IT` -> `DL-Share-IT-RW`, `SG_B2_Finance` -> `DL-Share-Finance-RW`). Tested read/write access and cross-department denial from `LAB-PC`.
 - **Group Policy (`Hide Control Panel`):** Linked to `CompanySites` to restrict Control Panel and PC Settings for standard users, with an explicit `Apply group policy: Deny` exception for `SG_B1_IT`. Verified on `LAB-PC` with both Finance (blocked) and IT (allowed) accounts.
+- **Delegated Help Desk & `osTicket` Workflow:** Separated daily IT accounts from dedicated `adm.*` accounts in `OU=Admin`, delegated Tier 1 password-reset/unlock rights to `SG_HelpDesk_L1` on `CompanySites`, and verified end-to-end ticket resolution via RSAT on `LAB-PC` without logging into `AD-1`.
 - **Help Desk Scripts & Runbooks:** PowerShell scripts for CSV user onboarding, user offboarding, and password resets/account unlocks, paired with step-by-step Tier 1 AD runbooks.
 
 ## Core AD Skills & Documentation
@@ -44,11 +45,17 @@ flowchart LR
 | Password Resets & Unlocks | Delegated L1 RSAT workflow, lockout troubleshooting, end-to-end `osTicket` ticket `#963597` | [`docs/osticket-walkthrough.md`](docs/osticket-walkthrough.md), [`runbooks/password-reset-and-unlock.md`](runbooks/password-reset-and-unlock.md) |
 | Onboarding & Offboarding | Bulk CSV onboarding script, offboarding script (disable, strip groups, move OU) | [`scripts/README.md`](scripts/README.md), [`runbooks/user-onboarding-offboarding.md`](runbooks/user-onboarding-offboarding.md) |
 
+## Documented Help Desk Tickets (`osTicket`)
+
+| Ticket | Summary | Tier / Technician | Walkthrough |
+| --- | --- | --- | --- |
+| `#963597` | Account lockout & password reset for `George Brown` using delegated RSAT (`adm.tom.brady`) | Tier 1 — Tom Brady | [`docs/osticket-walkthrough.md`](docs/osticket-walkthrough.md#ticket-963597--account-lockout--password-reset) |
+
 ## Repository Structure
 
 | Folder | Contents |
 | --- | --- |
-| `docs/` | Environment overview, network plan, lab walkthrough with verification screenshots, and real issues hit during setup |
+| `docs/` | Environment overview, network plan, lab walkthrough, `osTicket` ticket walkthroughs, and verification screenshots |
 | `gpo/` | Group Policy inventory, link scope, and delegation notes |
 | `runbooks/` | Step-by-step Tier 1 Help Desk procedures for common Windows AD tickets |
 | `scripts/` | PowerShell scripts for onboarding, offboarding, and password/unlock support (plus sample CSV data) |
